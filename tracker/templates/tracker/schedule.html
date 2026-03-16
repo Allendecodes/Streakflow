@@ -1,0 +1,320 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Schedule — StreakFlow</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f; --surface: #111118; --surface2: #1a1a24;
+    --border: rgba(255,255,255,0.07); --text: #e8e8f0; --muted: #6b6b85;
+    --accent: #7c6aff; --accent2: #ff6a7c; --gold: #ffb547; --teal: #2fffce; --green: #4fffb0;
+    --habits: #7c6aff; --study: #2fffce; --work: #ff6a7c; --exercise: #ffb547;
+  }
+  * { margin:0;padding:0;box-sizing:border-box; }
+  body { font-family:'Syne',sans-serif;background:var(--bg);color:var(--text);min-height:100vh; }
+  body::before {
+    content:'';position:fixed;inset:0;
+    background-image:linear-gradient(rgba(124,106,255,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(124,106,255,0.03) 1px,transparent 1px);
+    background-size:40px 40px;pointer-events:none;z-index:0;
+  }
+  .layout { position:relative;z-index:1;display:grid;grid-template-columns:260px 1fr;min-height:100vh; }
+  .sidebar { background:var(--surface);border-right:1px solid var(--border);padding:32px 20px;display:flex;flex-direction:column;gap:24px;position:sticky;top:0;height:100vh; }
+  .logo { display:flex;align-items:center;gap:10px;font-size:20px;font-weight:800; }
+  .logo-icon { width:36px;height:36px;background:linear-gradient(135deg,var(--accent),var(--accent2));border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px; }
+  nav { display:flex;flex-direction:column;gap:4px; }
+  .nav-link { display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;text-decoration:none;color:var(--muted);font-size:14px;font-weight:600;transition:all .2s; }
+  .nav-link:hover { background:var(--surface2);color:var(--text); }
+  .nav-link.active { background:rgba(124,106,255,.15);color:var(--accent); }
+  .nav-icon { width:18px;text-align:center;font-size:16px; }
+  .points-display { font-family:'DM Mono',monospace;font-size:11px;color:var(--muted);text-align:center;padding:12px;background:var(--surface2);border-radius:10px;border:1px solid var(--border); }
+  .points-val { font-size:22px;font-weight:500;color:var(--teal);display:block;margin-top:2px; }
+
+  .main { padding:40px;display:flex;flex-direction:column;gap:24px; }
+  .page-header { display:flex;justify-content:space-between;align-items:flex-start; }
+  .page-title { font-size:32px;font-weight:800;letter-spacing:-1px; }
+  .page-title span { color:var(--accent); }
+
+  /* Date picker */
+  .date-nav { display:flex;align-items:center;gap:12px; }
+  .date-nav input[type=date] { background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px 14px;color:var(--text);font-family:'Syne',sans-serif;font-size:14px;outline:none;cursor:pointer; }
+  .date-nav input[type=date]:focus { border-color:var(--accent); }
+  .date-btn { background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px 14px;color:var(--text);font-family:'Syne',sans-serif;font-size:13px;cursor:pointer;transition:all .2s; }
+  .date-btn:hover { border-color:var(--accent);color:var(--accent); }
+
+  /* Timeline */
+  .timeline-wrap { background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:28px; }
+  .timeline-header { display:flex;justify-content:space-between;align-items:center;margin-bottom:24px; }
+  .panel-title { font-size:16px;font-weight:700; }
+  .btn-add { background:linear-gradient(135deg,var(--accent),#5b4fd4);color:white;border:none;padding:10px 18px;border-radius:10px;font-family:'Syne',sans-serif;font-size:13px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:6px;transition:all .2s;box-shadow:0 4px 16px rgba(124,106,255,.35); }
+  .btn-add:hover { transform:translateY(-2px);box-shadow:0 8px 24px rgba(124,106,255,.5); }
+
+  .timeline { display:flex;flex-direction:column;gap:0;position:relative; }
+  .timeline::before { content:'';position:absolute;left:52px;top:0;bottom:0;width:1px;background:var(--border);z-index:0; }
+
+  .timeline-item {
+    display:grid;grid-template-columns:80px 1fr;gap:16px;padding:12px 0;
+    position:relative;animation:slideIn .3s ease;
+  }
+  @keyframes slideIn { from{opacity:0;transform:translateY(-8px)} to{opacity:1;transform:translateY(0)} }
+
+  .time-col { text-align:right;padding-top:14px;font-family:'DM Mono',monospace;font-size:12px;color:var(--muted);position:relative;z-index:1; }
+  .time-dot {
+    width:10px;height:10px;border-radius:50%;
+    position:absolute;right:-5px;top:18px;
+    border:2px solid var(--bg);
+    z-index:2;
+    transition:all .3s;
+  }
+  .timeline-item.done .time-dot { background:var(--green) !important; }
+
+  .timeline-card {
+    background:var(--surface2);border:1px solid var(--border);border-radius:14px;
+    padding:14px 18px;display:flex;align-items:center;gap:14px;
+    margin-left:16px;transition:all .3s;
+  }
+  .timeline-card:hover { border-color:rgba(255,255,255,.12); }
+  .timeline-item.done .timeline-card { opacity:.55; }
+
+  .t-check { width:22px;height:22px;border:2px solid var(--border);border-radius:6px;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .2s;flex-shrink:0; }
+  .t-check:hover { border-color:var(--accent); }
+  .t-check.checked { background:var(--accent);border-color:var(--accent); }
+  .t-check.checked::after { content:'✓';color:white;font-size:13px;font-weight:700; }
+  .t-title { font-size:14px;font-weight:600;flex:1; }
+  .t-title.done-text { text-decoration:line-through; }
+  .t-meta { font-size:11px;color:var(--muted);margin-top:2px;font-family:'DM Mono',monospace; }
+  .t-badge { padding:4px 10px;border-radius:20px;font-size:11px;font-weight:600; }
+  .cat-habits-badge { background:rgba(124,106,255,.15);color:var(--habits); }
+  .cat-study-badge { background:rgba(47,255,206,.1);color:var(--study); }
+  .cat-work-badge { background:rgba(255,106,124,.12);color:var(--work); }
+  .cat-exercise-badge { background:rgba(255,181,71,.12);color:var(--exercise); }
+  .t-pts { font-family:'DM Mono',monospace;font-size:12px;color:var(--accent);padding:3px 8px;background:rgba(124,106,255,.1);border-radius:6px; }
+  .t-del { background:transparent;border:none;color:var(--muted);cursor:pointer;padding:4px 6px;border-radius:6px;transition:all .2s;opacity:0;font-size:13px; }
+  .timeline-card:hover .t-del { opacity:1; }
+  .t-del:hover { background:rgba(255,106,124,.15);color:var(--accent2); }
+
+  .no-tasks { text-align:center;padding:60px 20px;color:var(--muted); }
+  .no-tasks .icon { font-size:40px;opacity:.3;margin-bottom:12px; }
+
+  /* Modal */
+  .modal-overlay { position:fixed;inset:0;background:rgba(0,0,0,.7);backdrop-filter:blur(8px);z-index:100;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .25s; }
+  .modal-overlay.open { opacity:1;pointer-events:all; }
+  .modal { background:var(--surface);border:1px solid rgba(255,255,255,.1);border-radius:24px;padding:32px;width:460px;max-width:90vw;transform:scale(.95) translateY(10px);transition:transform .25s;box-shadow:0 30px 80px rgba(0,0,0,.6);position:relative; }
+  .modal-overlay.open .modal { transform:scale(1) translateY(0); }
+  .modal-title { font-size:20px;font-weight:800;margin-bottom:24px; }
+  .modal-close { position:absolute;top:16px;right:16px;background:transparent;border:none;color:var(--muted);cursor:pointer;font-size:20px;width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;transition:all .2s; }
+  .modal-close:hover { background:var(--surface2);color:var(--text); }
+  .form-group { margin-bottom:16px; }
+  .form-label { font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;display:block; }
+  .form-input,.form-select { width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:12px 14px;color:var(--text);font-family:'Syne',sans-serif;font-size:14px;transition:border-color .2s;outline:none; }
+  .form-input:focus,.form-select:focus { border-color:var(--accent); }
+  .form-input::placeholder { color:var(--muted); }
+  .form-row { display:grid;grid-template-columns:1fr 1fr;gap:12px; }
+  .cat-selector { display:grid;grid-template-columns:repeat(4,1fr);gap:8px; }
+  .cat-option { display:none; }
+  .cat-label { display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 6px;border-radius:10px;border:1px solid var(--border);cursor:pointer;transition:all .2s;font-size:11px;color:var(--muted); }
+  .cat-label .cat-icon { font-size:18px; }
+  .cat-label:hover { border-color:rgba(255,255,255,.15); }
+  .cat-option:checked + .cat-label { border-color:var(--accent);background:rgba(124,106,255,.1);color:var(--accent); }
+  .btn-submit { width:100%;padding:14px;background:linear-gradient(135deg,var(--accent),#5b4fd4);border:none;border-radius:12px;color:white;font-family:'Syne',sans-serif;font-size:15px;font-weight:700;cursor:pointer;margin-top:8px;transition:all .2s;box-shadow:0 4px 20px rgba(124,106,255,.3); }
+  .btn-submit:hover { transform:translateY(-2px);box-shadow:0 8px 28px rgba(124,106,255,.5); }
+
+  .toast-container { position:fixed;bottom:24px;right:24px;z-index:200;display:flex;flex-direction:column;gap:8px; }
+  .toast { background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 18px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:10px;box-shadow:0 8px 32px rgba(0,0,0,.4);animation:toastIn .3s ease;min-width:200px; }
+  @keyframes toastIn { from{opacity:0;transform:translateX(20px)} to{opacity:1;transform:translateX(0)} }
+  .toast.success .toast-icon { color:var(--green); }
+  .toast.points .toast-icon { color:var(--accent); }
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="logo"><div class="logo-icon">⚡</div>StreakFlow</div>
+    <nav>
+      <a href="{% url 'dashboard' %}" class="nav-link"><span class="nav-icon">◈</span>Dashboard</a>
+      <a href="{% url 'schedule' %}" class="nav-link active"><span class="nav-icon">▣</span>Schedule</a>
+    </nav>
+    <div class="points-display">TOTAL POINTS<span class="points-val">{{ profile.total_points }}</span></div>
+  </aside>
+
+  <main class="main">
+    <div class="page-header">
+      <div>
+        <div class="page-title"><span>Schedule</span> View</div>
+        <div style="font-size:13px;color:var(--muted);margin-top:4px;font-family:'DM Mono',monospace;">{{ selected_date|date:"l, F j, Y" }}</div>
+      </div>
+    </div>
+
+    <div class="date-nav">
+      <button class="date-btn" onclick="changeDate(-1)">← Prev</button>
+      <input type="date" id="date-picker" value="{{ selected_date|date:'Y-m-d' }}" onchange="goToDate(this.value)">
+      <button class="date-btn" onclick="changeDate(1)">Next →</button>
+      <button class="date-btn" onclick="goToDate('{{ today|date:'Y-m-d' }}')">Today</button>
+    </div>
+
+    <div class="timeline-wrap">
+      <div class="timeline-header">
+        <div class="panel-title">Timeline</div>
+        <button class="btn-add" onclick="openModal()"><span>+</span> Add Task</button>
+      </div>
+      <div class="timeline" id="timeline">
+        {% for task in tasks %}
+        <div class="timeline-item {% if task.is_complete %}done{% endif %}" id="stask-{{ task.id }}">
+          <div class="time-col">
+            {% if task.scheduled_time %}{{ task.scheduled_time|time:"H:i" }}{% else %}—{% endif %}
+            <div class="time-dot" style="background: var(--cat-{{ task.category }}, var(--accent))"></div>
+          </div>
+          <div class="timeline-card">
+            <div class="t-check {% if task.is_complete %}checked{% endif %}" onclick="toggleTask({{ task.id }}, this)"></div>
+            <div style="flex:1;min-width:0;">
+              <div class="t-title {% if task.is_complete %}done-text{% endif %}">{{ task.title }}</div>
+              <div class="t-meta">{{ task.duration_minutes }}min · {{ task.get_category_display }}</div>
+            </div>
+            <span class="t-badge cat-{{ task.category }}-badge">{{ task.get_category_display }}</span>
+            <div class="t-pts">+{{ task.points }}</div>
+            <button class="t-del" onclick="deleteTask({{ task.id }})">✕</button>
+          </div>
+        </div>
+        {% empty %}
+        <div class="no-tasks" id="no-tasks">
+          <div class="icon">▣</div>
+          No tasks scheduled for this day.<br>Add some to get started!
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- Modal -->
+<div class="modal-overlay" id="modal" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <div class="modal-title">Schedule Task ▣</div>
+    <form id="task-form">
+      {% csrf_token %}
+      <div class="form-group">
+        <label class="form-label">Task Title</label>
+        <input type="text" name="title" class="form-input" placeholder="What will you work on?" required autocomplete="off">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Category</label>
+        <div class="cat-selector">
+          <input type="radio" name="category" value="habits" id="cat-habits" class="cat-option" checked>
+          <label for="cat-habits" class="cat-label"><span class="cat-icon">✦</span>Habits</label>
+          <input type="radio" name="category" value="study" id="cat-study" class="cat-option">
+          <label for="cat-study" class="cat-label"><span class="cat-icon">◈</span>Study</label>
+          <input type="radio" name="category" value="work" id="cat-work" class="cat-option">
+          <label for="cat-work" class="cat-label"><span class="cat-icon">▣</span>Work</label>
+          <input type="radio" name="category" value="exercise" id="cat-exercise" class="cat-option">
+          <label for="cat-exercise" class="cat-label"><span class="cat-icon">◉</span>Exercise</label>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Time</label>
+          <input type="time" name="scheduled_time" class="form-input">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Duration (min)</label>
+          <input type="number" name="duration_minutes" class="form-input" value="30" min="5">
+        </div>
+      </div>
+      <input type="hidden" name="date" id="form-date" value="{{ selected_date|date:'Y-m-d' }}">
+      <button type="submit" class="btn-submit">Schedule It →</button>
+    </form>
+  </div>
+</div>
+
+<div class="toast-container" id="toasts"></div>
+
+<script>
+const CSRF = '{{ csrf_token }}';
+const CAT_COLORS = { habits:'var(--habits)', study:'var(--study)', work:'var(--work)', exercise:'var(--exercise)' };
+
+function openModal() { document.getElementById('modal').classList.add('open'); }
+function closeModal() { document.getElementById('modal').classList.remove('open'); }
+document.addEventListener('keydown', e => { if(e.key==='Escape') closeModal(); });
+
+function goToDate(d) { window.location.href = `/schedule/?date=${d}`; }
+function changeDate(delta) {
+  const d = new Date(document.getElementById('date-picker').value);
+  d.setDate(d.getDate() + delta);
+  goToDate(d.toISOString().split('T')[0]);
+}
+
+document.getElementById('task-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const data = new FormData(e.target);
+  const res = await fetch('/add-task/', { method:'POST', body:data, headers:{'X-Requested-With':'XMLHttpRequest'} });
+  const json = await res.json();
+  if (json.success) {
+    addToTimeline(json.task);
+    e.target.reset();
+    closeModal();
+    toast(`Task scheduled! +${json.task.points}pts ready`, 'points', '▣');
+  }
+});
+
+function addToTimeline(task) {
+  const t = document.getElementById('timeline');
+  const noTasks = document.getElementById('no-tasks');
+  if (noTasks) noTasks.remove();
+  const item = document.createElement('div');
+  item.className = 'timeline-item';
+  item.id = `stask-${task.id}`;
+  item.innerHTML = `
+    <div class="time-col">
+      ${task.scheduled_time || '—'}
+      <div class="time-dot" style="background:${CAT_COLORS[task.category]||'var(--accent)'}"></div>
+    </div>
+    <div class="timeline-card">
+      <div class="t-check" onclick="toggleTask(${task.id},this)"></div>
+      <div style="flex:1;min-width:0">
+        <div class="t-title">${task.title}</div>
+        <div class="t-meta">${task.duration_minutes}min</div>
+      </div>
+      <span class="t-badge cat-${task.category}-badge">${task.category}</span>
+      <div class="t-pts">+${task.points}</div>
+      <button class="t-del" onclick="deleteTask(${task.id})">✕</button>
+    </div>`;
+  t.appendChild(item);
+}
+
+async function toggleTask(id, el) {
+  const item = document.getElementById(`stask-${id}`);
+  const res = await fetch(`/complete/${id}/`, { method:'POST', headers:{'X-CSRFToken':CSRF} });
+  const data = await res.json();
+  if (data.success) {
+    el.classList.toggle('checked', data.is_complete);
+    item.classList.toggle('done', data.is_complete);
+    const title = item.querySelector('.t-title');
+    title?.classList.toggle('done-text', data.is_complete);
+    if (data.is_complete) toast(`+${data.points} points!`, 'points', '✦');
+  }
+}
+
+async function deleteTask(id) {
+  const item = document.getElementById(`stask-${id}`);
+  const res = await fetch(`/delete/${id}/`, { method:'POST', headers:{'X-CSRFToken':CSRF} });
+  const data = await res.json();
+  if (data.success) {
+    item.style.opacity = '0'; item.style.transition = '.3s';
+    setTimeout(() => item.remove(), 300);
+  }
+}
+
+function toast(msg, type='success', icon='✓') {
+  const c = document.getElementById('toasts');
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.innerHTML = `<span class="toast-icon">${icon}</span>${msg}`;
+  c.appendChild(el);
+  setTimeout(() => { el.style.opacity='0';el.style.transition='.3s';setTimeout(()=>el.remove(),300); }, 3000);
+}
+</script>
+</body>
+</html>
