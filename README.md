@@ -1,4 +1,4 @@
-# StreakFlow ⚡
+# StreakFlow
 > A full-stack productivity tracker built with Django
 
 ![Python](https://img.shields.io/badge/Python-3.13-blue)
